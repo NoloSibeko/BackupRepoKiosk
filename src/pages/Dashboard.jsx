@@ -463,7 +463,7 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
                    height: 60,
     width: 100,
     display: 'flex',
-    flexDirection: 'column', // Stack vertically
+    flexDirection: 'column', 
     justifyContent: 'center',
     alignItems: 'center',
     cursor: 'pointer',

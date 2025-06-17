@@ -81,15 +81,20 @@ const ProductCard = ({ product, categories, onAddToCart, onProductUpdated }) => 
     <>
       <Box sx={{ perspective: '1000px' }} onClick={handleFlip}>
         <Box
-          sx={{
-            position: 'relative',
-            width: 300,
-            height: 400,
-            transformStyle: 'preserve-3d',
-            transition: 'transform 0.6s',
-            transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-          }}
-        >
+  sx={{
+    position: 'relative',
+    width: 300,
+    height: 400,
+    transformStyle: 'preserve-3d',
+    transition: 'transform 0.6s, box-shadow 0.3s, translate 0.3s',
+    transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+    '&:hover': {
+      transform: `${isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'} translateY(-5px)`,
+      boxShadow: 6,
+    },
+  }}
+>
+
           {/* Front */}
           <Card
             sx={{
