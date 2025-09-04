@@ -28,7 +28,11 @@ import {
   FormControl,
   CircularProgress,
   Snackbar,
-  Alert
+  Alert,
+  Fade,
+  useTheme,
+  ToggleButtonGroup,
+  ToggleButton
 } from '@mui/material';
 import { 
   Edit, 
@@ -36,7 +40,12 @@ import {
   Close, 
   Logout, 
   Search,
-  AccountBalanceWallet
+  AccountBalanceWallet,
+  Person,
+  Group,
+  Lock,
+  CheckCircle,
+  Cancel
 } from '@mui/icons-material';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -45,8 +54,7 @@ import { getCurrentUserId, logout, getCurrentUserRole } from '../api/auth';
 // User Profile Section Component
 const UserProfileSection = ({ onClose }) => {
   const [user, setUser] = useState(null);
- const [loading, setLoading] = useState(true);
- 
+  const [loading, setLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [formData, setFormData] = useState({
@@ -65,47 +73,44 @@ const UserProfileSection = ({ onClose }) => {
   });
   const userId = getCurrentUserId();
   const navigate = useNavigate();
+  const theme = useTheme();
 
- useEffect(() => {
-  const fetchUserData = async () => {
-    setLoading(true);
-    try {
-      const response = await axios.get(`https://localhost:7273/api/Users/${userId}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`
-        }
-      });
-
-      console.log('API Response:', response.data); // Debug log
-
-      if (response.data) {
-        setUser(response.data);
-        setFormData({
-          name: response.data.name || '',
-          surname: response.data.surname || '',
-          email: response.data.email || '',
-          contactNumber: response.data.contactNumber || '',
-          accountStatus: response.data.accountStatus || 'Active',
-          role: response.data.role || 'User',
-          password: ''
+  useEffect(() => {
+    const fetchUserData = async () => {
+      setLoading(true);
+      try {
+        const response = await axios.get(`https://localhost:7273/api/Users/${userId}`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`
+          }
         });
-        
-        console.log('FormData after set:', response.data); // Debug log
-      }
-    } catch (error) {
-      console.error('Error fetching user data:', error);
-      setSnackbar({
-        open: true,
-        message: 'Failed to load user data',
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  fetchUserData();
-}, [userId]);
+        if (response.data) {
+          setUser(response.data);
+          setFormData({
+            name: response.data.name || '',
+            surname: response.data.surname || '',
+            email: response.data.email || '',
+            contactNumber: response.data.contactNumber || '',
+            accountStatus: response.data.accountStatus || 'Active',
+            role: response.data.role || 'User',
+            password: ''
+          });
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+        setSnackbar({
+          open: true,
+          message: 'Failed to load user data',
+          severity: 'error'
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, [userId]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -115,77 +120,71 @@ const UserProfileSection = ({ onClose }) => {
     }));
   };
 
-const handleSave = async () => {
-  if (!userId) {
-    setSnackbar({
-      open: true,
-      message: 'Invalid user ID. Cannot update profile.',
-      severity: 'error',
-    });
-    return;
-  }
-
-  // Prepare payload with all required fields
-  const payload = {
-    name: formData.name.trim(),
-    surname: formData.surname.trim(),
-    email: formData.email.trim(), // Include email
-    contactNumber: formData.contactNumber.trim(),
-    accountStatus: formData.accountStatus, // Include accountStatus
-    userRole: formData.role, // Include role (note the API might expect "userRole" instead of "role")
-    // Only include password if it's not empty
-    ...(formData.password.length > 0 && { password: formData.password }),
-  };
-
-  // Validation for required fields
-  if (!payload.name) {
-    setSnackbar({
-      open: true,
-      message: 'Name is a required field',
-      severity: 'error'
-    });
-    return;
-  }
-
-  try {
-    const response = await axios.put(`https://localhost:7273/api/Users/${userId}`, payload, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`
-      }
-    });
-
-    setSnackbar({
-      open: true,
-      message: 'Profile updated successfully',
-      severity: 'success'
-    });
-
-    // Refresh user data
-    const userResponse = await axios.get(`https://localhost:7273/api/Users/${userId}`, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`
-      }
-    });
-    setUser(userResponse.data);
-    setEditMode(false);
-  } catch (error) {
-    console.error('Error updating profile:', error.response?.data || error.message);
-    
-    let errorMessage = 'Failed to update profile. Please check your information.';
-    if (error.response?.data?.errors) {
-      // Extract the first error message from each field
-      const errorMessages = Object.entries(error.response.data.errors)
-        .map(([field, errors]) => `${field}: ${errors.join(', ')}`);
-      errorMessage = errorMessages.join('\n');
+  const handleSave = async () => {
+    if (!userId) {
+      setSnackbar({
+        open: true,
+        message: 'Invalid user ID. Cannot update profile.',
+        severity: 'error',
+      });
+      return;
     }
 
-    setSnackbar({
-      open: true,
-      message: errorMessage,
-      severity: 'error'
-    });
-  }
-};
+    const payload = {
+      name: formData.name.trim(),
+      surname: formData.surname.trim(),
+      email: formData.email.trim(),
+      contactNumber: formData.contactNumber.trim(),
+      accountStatus: formData.accountStatus,
+      userRole: formData.role,
+      ...(formData.password.length > 0 && { password: formData.password }),
+    };
+
+    if (!payload.name) {
+      setSnackbar({
+        open: true,
+        message: 'Name is a required field',
+        severity: 'error'
+      });
+      return;
+    }
+
+    try {
+      await axios.put(`https://localhost:7273/api/Users/${userId}`, payload, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`
+        }
+      });
+
+      setSnackbar({
+        open: true,
+        message: 'Profile updated successfully',
+        severity: 'success'
+      });
+
+      const userResponse = await axios.get(`https://localhost:7273/api/Users/${userId}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`
+        }
+      });
+      setUser(userResponse.data);
+      setEditMode(false);
+    } catch (error) {
+      console.error('Error updating profile:', error.response?.data || error.message);
+      let errorMessage = 'Failed to update profile. Please check your information.';
+      if (error.response?.data?.errors) {
+        const errorMessages = Object.entries(error.response.data.errors)
+          .map(([field, errors]) => `${field}: ${errors.join(', ')}`);
+        errorMessage = errorMessages.join('\n');
+      }
+
+      setSnackbar({
+        open: true,
+        message: errorMessage,
+        severity: 'error'
+      });
+    }
+  };
 
   const handleDeleteAccount = async () => {
     try {
@@ -243,6 +242,7 @@ const handleSave = async () => {
             onChange={handleInputChange}
             margin="normal"
             required
+            sx={{ borderRadius: 3 }}
           />
           <TextField
             fullWidth
@@ -251,6 +251,7 @@ const handleSave = async () => {
             value={formData.surname}
             onChange={handleInputChange}
             margin="normal"
+            sx={{ borderRadius: 3 }}
           />
           <TextField
             fullWidth
@@ -262,6 +263,7 @@ const handleSave = async () => {
             type="email"
             required
             disabled
+            sx={{ borderRadius: 3 }}
           />
           <TextField
             fullWidth
@@ -271,6 +273,7 @@ const handleSave = async () => {
             onChange={handleInputChange}
             margin="normal"
             placeholder="e.g., 0123456789"
+            sx={{ borderRadius: 3 }}
           />
           <TextField
             fullWidth
@@ -281,6 +284,7 @@ const handleSave = async () => {
             onChange={handleInputChange}
             margin="normal"
             placeholder="Leave blank to keep current"
+            sx={{ borderRadius: 3 }}
           />
           <Box sx={{ display: 'flex', gap: 2 }}>
             <TextField
@@ -291,6 +295,7 @@ const handleSave = async () => {
               onChange={handleInputChange}
               margin="normal"
               disabled
+              sx={{ borderRadius: 3 }}
             />
             <TextField
               fullWidth
@@ -300,19 +305,37 @@ const handleSave = async () => {
               onChange={handleInputChange}
               margin="normal"
               disabled
+              sx={{ borderRadius: 3 }}
             />
           </Box>
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 2 }}>
             <Button 
               variant="contained" 
               onClick={handleSave}
-              color="primary"
+              sx={{
+                borderRadius: 3,
+                textTransform: 'none',
+                bgcolor: '#c4a484',
+                '&:hover': {
+                  bgcolor: '#b18b6b',
+                },
+              }}
             >
               Save Changes
             </Button>
             <Button 
               variant="outlined" 
               onClick={() => setEditMode(false)}
+              sx={{
+                borderRadius: 3,
+                textTransform: 'none',
+                borderColor: theme.palette.grey[300],
+                color: theme.palette.text.primary,
+                '&:hover': {
+                  borderColor: 'black',
+                  bgcolor: theme.palette.grey[100],
+                },
+              }}
             >
               Cancel
             </Button>
@@ -325,13 +348,23 @@ const handleSave = async () => {
               width: 80, 
               height: 80, 
               fontSize: '2rem',
-              bgcolor: 'primary.main'
+              bgcolor: 'primary.main',
+              boxShadow: theme.shadows[3]
             }}>
               {user.name.charAt(0).toUpperCase()}
             </Avatar>
           </Box>
 
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: 'column', 
+            gap: 2,
+            p: 2,
+            borderRadius: 3,
+            border: '1px solid',
+            borderColor: theme.palette.grey[200],
+            bgcolor: theme.palette.background.paper
+          }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="subtitle1">Name:</Typography>
               <Typography>{user.name} {user.surname}</Typography>
@@ -356,13 +389,19 @@ const handleSave = async () => {
                 label={user.accountStatus} 
                 color={user.accountStatus === 'Active' ? 'success' : 'error'} 
                 size="small" 
+                icon={user.accountStatus === 'Active' ? <CheckCircle /> : <Cancel />}
               />
             </Box>
             <Divider />
             
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="subtitle1">Role:</Typography>
-              <Typography>{user.role}</Typography>
+              <Chip 
+                label={user.role} 
+                color={user.role === 'Superuser' ? 'primary' : 'default'} 
+                size="small"
+                icon={<Lock />}
+              />
             </Box>
           </Box>
 
@@ -371,6 +410,16 @@ const handleSave = async () => {
               variant="outlined"
               startIcon={<Edit />}
               onClick={() => setEditMode(true)}
+              sx={{
+                borderRadius: 3,
+                textTransform: 'none',
+                borderColor: theme.palette.grey[300],
+                color: theme.palette.text.primary,
+                '&:hover': {
+                  borderColor: 'black',
+                  bgcolor: theme.palette.grey[100],
+                },
+              }}
             >
               Edit Profile
             </Button>
@@ -379,6 +428,16 @@ const handleSave = async () => {
               color="error"
               startIcon={<Delete />}
               onClick={() => setOpenDeleteDialog(true)}
+              sx={{
+                borderRadius: 3,
+                textTransform: 'none',
+                borderColor: theme.palette.error.light,
+                color: theme.palette.error.main,
+                '&:hover': {
+                  borderColor: theme.palette.error.dark,
+                  bgcolor: theme.palette.error.light + '10',
+                },
+              }}
             >
               Delete Account
             </Button>
@@ -387,6 +446,16 @@ const handleSave = async () => {
               startIcon={<Logout />}
               onClick={handleLogout}
               color="secondary"
+              sx={{
+                borderRadius: 3,
+                textTransform: 'none',
+                borderColor: theme.palette.grey[300],
+                color: theme.palette.text.primary,
+                '&:hover': {
+                  borderColor: 'black',
+                  bgcolor: theme.palette.grey[100],
+                },
+              }}
             >
               Logout
             </Button>
@@ -398,6 +467,15 @@ const handleSave = async () => {
       <Dialog
         open={openDeleteDialog}
         onClose={() => setOpenDeleteDialog(false)}
+        TransitionComponent={Fade}
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            backdropFilter: 'blur(10px)',
+            background: 'rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
+          },
+        }}
       >
         <DialogTitle>Confirm Account Deletion</DialogTitle>
         <DialogContent>
@@ -407,12 +485,30 @@ const handleSave = async () => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
+          <Button 
+            onClick={() => setOpenDeleteDialog(false)}
+            sx={{
+              borderRadius: 3,
+              textTransform: 'none',
+              borderColor: theme.palette.grey[300],
+              color: theme.palette.text.primary,
+              '&:hover': {
+                borderColor: 'black',
+                bgcolor: theme.palette.grey[100],
+              },
+            }}
+          >
+            Cancel
+          </Button>
           <Button 
             onClick={handleDeleteAccount} 
             color="error"
             variant="contained"
             startIcon={<Delete />}
+            sx={{
+              borderRadius: 3,
+              textTransform: 'none',
+            }}
           >
             Delete Permanently
           </Button>
@@ -424,8 +520,13 @@ const handleSave = async () => {
         autoHideDuration={6000}
         onClose={handleCloseSnackbar}
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        TransitionComponent={Fade}
       >
-        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
+        <Alert 
+          onClose={handleCloseSnackbar} 
+          severity={snackbar.severity}
+          sx={{ borderRadius: 3 }}
+        >
           {snackbar.message}
         </Alert>
       </Snackbar>
@@ -441,13 +542,14 @@ const SuperuserManagement = ({ isSuperuser }) => {
   const [editUserDialog, setEditUserDialog] = useState(false);
   const [fundDialog, setFundDialog] = useState(false);
   const [fundAmount, setFundAmount] = useState(0);
-  const [loading, setLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'success'
   });
+  const theme = useTheme();
 
   useEffect(() => {
     if (isSuperuser) {
@@ -469,7 +571,7 @@ const SuperuserManagement = ({ isSuperuser }) => {
         const mappedUsers = response.data.map((user, index) => ({
           ...user,
           userID: user.userID,
-          contactNumber: user.contactNumber || '', // Ensure contactNumber is handled consistently
+          contactNumber: user.contactNumber || '',
         }));
         setUsers(mappedUsers);
       } else {
@@ -508,7 +610,7 @@ const SuperuserManagement = ({ isSuperuser }) => {
       ...user,
       userID: user.userID,
       password: '',
-      contactNumber: user.contactNumber || '' // Ensure contactNumber is properly initialized
+      contactNumber: user.contactNumber || ''
     });
     setEditUserDialog(true);
   };
@@ -576,55 +678,53 @@ const SuperuserManagement = ({ isSuperuser }) => {
     setFundDialog(true);
   };
 
-const transferFunds = async () => {
-  if (!selectedUser?.userID) {
-    setSnackbar({
-      open: true,
-      message: 'Invalid user ID. Cannot add funds.',
-      severity: 'error'
-    });
-    return;
-  }
+  const transferFunds = async () => {
+    if (!selectedUser?.userID) {
+      setSnackbar({
+        open: true,
+        message: 'Invalid user ID. Cannot add funds.',
+        severity: 'error'
+      });
+      return;
+    }
 
-  setSnackbar({ open: false }); // Clear any previous snackbar messages
-  setLoading(true); // Set loading state - changed from setIsLoading to setLoading
+    setLoading(true);
 
-  try {
-    const token = localStorage.getItem('jwtToken');
-    const response = await axios.post(
-      `https://localhost:7273/api/Wallet/${selectedUser.userID}/AddFunds`,
-      {
-        userId: Number(selectedUser.userID), // Ensure userID is a number
-        amount: Number(fundAmount), // Ensure amount is a number
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
+    try {
+      const token = localStorage.getItem('jwtToken');
+      await axios.post(
+        `https://localhost:7273/api/Wallet/${selectedUser.userID}/AddFunds`,
+        {
+          userId: Number(selectedUser.userID),
+          amount: Number(fundAmount),
         },
-      }
-    );
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
 
-    setFundDialog(false); // Close the dialog
-    setFundAmount(0); // Reset the fund amount
-    fetchAllUsers(); // Refresh the user list
-    setSnackbar({
-      open: true,
-      message: `Successfully added R${Number(fundAmount).toFixed(2)} to the user's wallet!`,
-      severity: 'success'
-    });
-    
-  } catch (error) {
-    console.error('Error transferring funds:', error);
-    setSnackbar({
-      open: true,
-      message: error.response?.data?.message || error.message || 'Failed to add funds',
-      severity: 'error'
-    });
-  } finally {
-    setLoading(false); // Reset loading state - changed from setIsLoading to setLoading
-  }
-};;
+      setFundDialog(false);
+      setFundAmount(0);
+      fetchAllUsers();
+      setSnackbar({
+        open: true,
+        message: `Successfully added R${Number(fundAmount).toFixed(2)} to the user's wallet!`,
+        severity: 'success'
+      });
+    } catch (error) {
+      console.error('Error transferring funds:', error);
+      setSnackbar({
+        open: true,
+        message: error.response?.data?.message || error.message || 'Failed to add funds',
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleCloseSnackbar = () => {
     setSnackbar(prev => ({ ...prev, open: false }));
@@ -644,7 +744,15 @@ const transferFunds = async () => {
     return (
       <Box sx={{ p: 2 }}>
         <Typography color="error">{error}</Typography>
-        <Button onClick={fetchAllUsers} variant="outlined" sx={{ mt: 2 }}>
+        <Button 
+          onClick={fetchAllUsers} 
+          variant="outlined" 
+          sx={{ 
+            mt: 2,
+            borderRadius: 3,
+            textTransform: 'none',
+          }}
+        >
           Retry
         </Button>
       </Box>
@@ -653,101 +761,139 @@ const transferFunds = async () => {
 
   return (
     <Box sx={{ mt: 4 }}>
-      <Typography variant="h6" gutterBottom>User Management</Typography>
+      <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>User Management</Typography>
       
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        mb: 2,
+        p: 2,
+        borderRadius: 3,
+        bgcolor: theme.palette.grey[100]
+      }}>
         <TextField
           variant="outlined"
           size="small"
           placeholder="Search users..."
           InputProps={{
-            startAdornment: <Search sx={{ mr: 1 }} />
+            startAdornment: <Search sx={{ mr: 1 }} />,
+            sx: { borderRadius: 3 }
           }}
           onChange={handleSearch}
           sx={{ width: 300 }}
         />
       </Box>
 
-      <TableContainer component={Paper}>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>User</TableCell>
-              <TableCell>Email</TableCell>
-              <TableCell>Phone</TableCell>
-              <TableCell>Role</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Balance</TableCell>
-              <TableCell>Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filteredUsers.map((user, index) => (
-              <TableRow key={user.userID || `fallback-${index}`}>
-                <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                    <Avatar sx={{ mr: 2, bgcolor: 'primary.main' }}>
-                      {user.name?.charAt(0) || 'U'}
-                    </Avatar>
-                    {user.name} {user.surname}
-                  </Box>
-                </TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>{user.contactNumber || '-'}</TableCell>
-                <TableCell>
-                  <Chip 
-                    label={user.role} 
-                    color={user.role === 'Superuser' ? 'primary' : 'default'} 
-                    size="small" 
-                  />
-                </TableCell>
-                <TableCell>
-                  <Chip 
-                    label={user.accountStatus} 
-                    color={user.accountStatus === 'Active' ? 'success' : 'error'} 
-                    size="small" 
-                  />
-                </TableCell>
-                <TableCell>R{user.walletBalance?.toFixed(2) || '0.00'}</TableCell>
-                <TableCell>
-                  <Button
-                    size="small"
-                    startIcon={<Edit />}
-                    onClick={() => handleEditUser(user)}
-                    sx={{ mr: 1 }}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    size="small"
-                    startIcon={<AccountBalanceWallet />}
-                    onClick={() => handleFundUser(user)}
-                    color="secondary"
-                    sx={{ mr: 1 }}
-                  >
-                    Fund
-                  </Button>
-                  <Button
-                    size="small"
-                    startIcon={<Delete />}
-                    onClick={() => handleDeleteUser(user.userID)}
-                    color="error"
-                  >
-                    Delete
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+     <TableContainer 
+  component={Paper}
+  sx={{ 
+    borderRadius: 3,
+    border: '1px solid',
+    borderColor: theme.palette.grey[200],
+    boxShadow: 'none'
+  }}
+>
+  <Table>
+    <TableHead>
+      <TableRow sx={{ bgcolor: theme.palette.grey[100] }}>
+        <TableCell>User</TableCell>
+        <TableCell>Email</TableCell>
+        <TableCell>Role</TableCell>
+        <TableCell>Status</TableCell>
+        <TableCell>Balance</TableCell>
+        <TableCell>Actions</TableCell>
+      </TableRow>
+    </TableHead>
+    <TableBody>
+      {filteredUsers.map((user, index) => (
+        <TableRow 
+          key={user.userID || `fallback-${index}`}
+          sx={{ '&:hover': { bgcolor: theme.palette.grey[50] } }}
+        >
+          <TableCell>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <Avatar sx={{ 
+                mr: 2, 
+                bgcolor: 'primary.main',
+                width: 36,
+                height: 36
+              }}>
+                {user.name?.charAt(0) || 'U'}
+              </Avatar>
+              {user.name} {user.surname}
+            </Box>
+          </TableCell>
+          <TableCell>{user.email}</TableCell>
+          <TableCell>
+            <Chip 
+              label={user.role} 
+              color={user.role === 'Superuser' ? 'primary' : 'default'} 
+              size="small" 
+              icon={<Lock fontSize="small" />}
+            />
+          </TableCell>
+          <TableCell>
+            <Chip 
+              label={user.accountStatus} 
+              color={user.accountStatus === 'Active' ? 'success' : 'error'} 
+              size="small" 
+              icon={user.accountStatus === 'Active' ? <CheckCircle fontSize="small" /> : <Cancel fontSize="small" />}
+            />
+          </TableCell>
+          <TableCell>R{user.walletBalance?.toFixed(2) || '0.00'}</TableCell>
+          <TableCell>
+            <Button
+              size="small"
+              startIcon={<Edit />}
+              onClick={() => handleEditUser(user)}
+              sx={{ 
+                mr: 1,
+                borderRadius: 3,
+                textTransform: 'none'
+              }}
+            >
+              Edit
+            </Button>
+            <Button
+              size="small"
+              startIcon={<AccountBalanceWallet />}
+              onClick={() => handleFundUser(user)}
+              color="secondary"
+              sx={{ 
+                mr: 1,
+                borderRadius: 3,
+                textTransform: 'none'
+              }}
+            >
+              Fund
+            </Button>
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+</TableContainer>
 
       {/* Edit User Dialog */}
-      <Dialog open={editUserDialog} onClose={() => setEditUserDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog 
+        open={editUserDialog} 
+        onClose={() => setEditUserDialog(false)} 
+        maxWidth="sm" 
+        fullWidth
+        TransitionComponent={Fade}
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            backdropFilter: 'blur(10px)',
+            background: 'rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
+          },
+        }}
+      >
         <DialogTitle>Edit User</DialogTitle>
         <DialogContent dividers>
           {selectedUser && (
-            <Box sx={{ mt: 2 }}>
+            <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <TextField
                 fullWidth
                 label="Name"
@@ -755,6 +901,7 @@ const transferFunds = async () => {
                 onChange={(e) => setSelectedUser({...selectedUser, name: e.target.value})}
                 margin="normal"
                 required
+                sx={{ borderRadius: 3 }}
               />
               <TextField
                 fullWidth
@@ -762,6 +909,7 @@ const transferFunds = async () => {
                 value={selectedUser.surname || ''}
                 onChange={(e) => setSelectedUser({...selectedUser, surname: e.target.value})}
                 margin="normal"
+                sx={{ borderRadius: 3 }}
               />
               <TextField
                 fullWidth
@@ -771,6 +919,7 @@ const transferFunds = async () => {
                 margin="normal"
                 type="email"
                 required
+                sx={{ borderRadius: 3 }}
               />
               <TextField
                 fullWidth
@@ -778,7 +927,8 @@ const transferFunds = async () => {
                 value={selectedUser.contactNumber || ''}
                 onChange={(e) => setSelectedUser({...selectedUser, contactNumber: e.target.value})}
                 margin="normal"
-                placeholder="e.g., 0123456789"
+                placeholder="e.g., 0623456789"
+                sx={{ borderRadius: 3 }}
               />
               <TextField
                 fullWidth
@@ -788,24 +938,27 @@ const transferFunds = async () => {
                 onChange={(e) => setSelectedUser({...selectedUser, password: e.target.value})}
                 margin="normal"
                 placeholder="Leave blank to keep current"
+                sx={{ borderRadius: 3 }}
               />
-              <FormControl fullWidth margin="normal">
+              <FormControl fullWidth margin="normal" sx={{ borderRadius: 3 }}>
                 <InputLabel>Role</InputLabel>
                 <Select
                   value={selectedUser.userRole || 'User'}
                   onChange={(e) => setSelectedUser({...selectedUser, userRole: e.target.value})}
                   label="Role"
+                  sx={{ borderRadius: 3 }}
                 >
                   <MenuItem value="User">User</MenuItem>
                   <MenuItem value="Superuser">Superuser</MenuItem>
                 </Select>
               </FormControl>
-              <FormControl fullWidth margin="normal">
+              <FormControl fullWidth margin="normal" sx={{ borderRadius: 3 }}>
                 <InputLabel>Status</InputLabel>
                 <Select
                   value={selectedUser.accountStatus || 'Active'}
                   onChange={(e) => setSelectedUser({...selectedUser, accountStatus: e.target.value})}
                   label="Status"
+                  sx={{ borderRadius: 3 }}
                 >
                   <MenuItem value="Active">Active</MenuItem>
                   <MenuItem value="Inactive">Inactive</MenuItem>
@@ -815,12 +968,34 @@ const transferFunds = async () => {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setEditUserDialog(false)}>Cancel</Button>
+          <Button 
+            onClick={() => setEditUserDialog(false)}
+            sx={{
+              borderRadius: 3,
+              textTransform: 'none',
+              borderColor: theme.palette.grey[300],
+              color: theme.palette.text.primary,
+              '&:hover': {
+                borderColor: 'black',
+                bgcolor: theme.palette.grey[100],
+              },
+            }}
+          >
+            Cancel
+          </Button>
           <Button 
             onClick={handleUpdateUser} 
             variant="contained"
             color="primary"
             disabled={!selectedUser?.userID}
+            sx={{
+              borderRadius: 3,
+              textTransform: 'none',
+              bgcolor: '#c4a484',
+              '&:hover': {
+                bgcolor: '#b18b6b',
+              },
+            }}
           >
             Save Changes
           </Button>
@@ -828,7 +1003,19 @@ const transferFunds = async () => {
       </Dialog>
 
       {/* Fund User Dialog */}
-      <Dialog open={fundDialog} onClose={() => setFundDialog(false)}>
+      <Dialog 
+        open={fundDialog} 
+        onClose={() => setFundDialog(false)}
+        TransitionComponent={Fade}
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            backdropFilter: 'blur(10px)',
+            background: 'rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
+          },
+        }}
+      >
         <DialogTitle>Fund User Account</DialogTitle>
         <DialogContent>
           <Typography gutterBottom>
@@ -842,17 +1029,40 @@ const transferFunds = async () => {
             onChange={(e) => setFundAmount(parseFloat(e.target.value) || 0)}
             margin="normal"
             InputProps={{
-              startAdornment: <Typography sx={{ mr: 1 }}>R</Typography>
+              startAdornment: <Typography sx={{ mr: 1 }}>R</Typography>,
+              sx: { borderRadius: 3 }
             }}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setFundDialog(false)}>Cancel</Button>
+          <Button 
+            onClick={() => setFundDialog(false)}
+            sx={{
+              borderRadius: 3,
+              textTransform: 'none',
+              borderColor: theme.palette.grey[300],
+              color: theme.palette.text.primary,
+              '&:hover': {
+                borderColor: 'black',
+                bgcolor: theme.palette.grey[100],
+              },
+            }}
+          >
+            Cancel
+          </Button>
           <Button 
             onClick={transferFunds} 
             variant="contained"
             color="primary"
             disabled={fundAmount <= 0 || !selectedUser?.userID}
+            sx={{
+              borderRadius: 3,
+              textTransform: 'none',
+              bgcolor: '#c4a484',
+              '&:hover': {
+                bgcolor: '#b18b6b',
+              },
+            }}
           >
             Add Funds
           </Button>
@@ -864,8 +1074,13 @@ const transferFunds = async () => {
         autoHideDuration={6000}
         onClose={handleCloseSnackbar}
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        TransitionComponent={Fade}
       >
-        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
+        <Alert 
+          onClose={handleCloseSnackbar} 
+          severity={snackbar.severity}
+          sx={{ borderRadius: 3 }}
+        >
           {snackbar.message}
         </Alert>
       </Snackbar>
@@ -878,24 +1093,84 @@ const ProfileModal = ({ open, onClose }) => {
   const [tabValue, setTabValue] = useState(0);
   const userRole = getCurrentUserRole();
   const isSuperuser = userRole === 'Superuser';
+  const theme = useTheme();
 
   const handleTabChange = (event, newValue) => {
     setTabValue(newValue);
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>User Profile</span>
-        <IconButton onClick={onClose}>
+    <Dialog 
+      open={open} 
+      onClose={onClose} 
+      maxWidth="lg" 
+      fullWidth
+      TransitionComponent={Fade}
+      PaperProps={{
+        sx: {
+          borderRadius: 4,
+          backdropFilter: 'blur(10px)',
+          background: 'rgba(255, 255, 255, 0.85)',
+          boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
+        },
+      }}
+    >
+      <DialogTitle sx={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        borderBottom: '1px solid',
+        borderColor: theme.palette.grey[200]
+      }}>
+        <Box display="flex" alignItems="center" gap={1}>
+          <Person />
+          <Typography variant="h6" fontWeight={600}>
+            User Profile
+          </Typography>
+        </Box>
+        <IconButton 
+          onClick={onClose}
+          sx={{
+            '&:hover': {
+              bgcolor: theme.palette.grey[100]
+            }
+          }}
+        >
           <Close />
         </IconButton>
       </DialogTitle>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs value={tabValue} onChange={handleTabChange}>
-          <Tab label="My Profile" />
-          {isSuperuser && <Tab label="User Management" />}
+        <Tabs 
+          value={tabValue} 
+          onChange={handleTabChange}
+          sx={{
+            '& .MuiTabs-indicator': {
+              height: 3,
+              borderRadius: 3
+            }
+          }}
+        >
+          <Tab 
+            label="My Profile" 
+            icon={<Person />}
+            iconPosition="start"
+            sx={{ 
+              textTransform: 'none',
+              fontWeight: 600
+            }}
+          />
+          {isSuperuser && (
+            <Tab 
+              label="User Management" 
+              icon={<Group />}
+              iconPosition="start"
+              sx={{ 
+                textTransform: 'none',
+                fontWeight: 600
+              }}
+            />
+          )}
         </Tabs>
       </Box>
 

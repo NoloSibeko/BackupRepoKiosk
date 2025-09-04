@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Card,
   CardMedia,
@@ -26,18 +26,9 @@ const ProductCard = ({ product, categories, onAddToCart, onProductUpdated }) => 
   const userRole = getCurrentUserRole();
 
   useEffect(() => {
-    // Automatically update availability based on quantity
-    const shouldBeAvailable = product.quantity > 0;
-    if (shouldBeAvailable !== isAvailable) {
-      setIsAvailable(shouldBeAvailable);
-      // Update backend availability
-      toggleProductAvailability(product.productID || product.id, shouldBeAvailable)
-        .catch((error) => {
-          setSnackbarMessage('Failed to update product availability.');
-          setSnackbarOpen(true);
-        });
-    }
-  }, [product.quantity, product.productID, product.id, isAvailable]);
+    // Automatically set availability based on quantity
+    setIsAvailable(product.quantity > 0);
+  }, [product.quantity]);
 
   const handleFlip = () => setIsFlipped(!isFlipped);
 
@@ -50,14 +41,16 @@ const ProductCard = ({ product, categories, onAddToCart, onProductUpdated }) => 
 
   const handleSwitchChange = async (e) => {
     e.stopPropagation();
+    const newStatus = !isAvailable; // Toggle the availability status
+    setIsAvailable(newStatus); // Update local state
     try {
-      await toggleProductAvailability(product.productID || product.id);
-      const newStatus = !isAvailable;
-      setIsAvailable(newStatus);
-      if (onProductUpdated) onProductUpdated();
+      await toggleProductAvailability(product.productID || product.id, newStatus); // Update backend
+      if (onProductUpdated) onProductUpdated(); // Call the update callback
     } catch (error) {
       setSnackbarMessage('Failed to update availability.');
       setSnackbarOpen(true);
+      // Revert the state if update fails
+      setIsAvailable(!newStatus);
     }
   };
 
@@ -81,20 +74,19 @@ const ProductCard = ({ product, categories, onAddToCart, onProductUpdated }) => 
     <>
       <Box sx={{ perspective: '1000px' }} onClick={handleFlip}>
         <Box
-  sx={{
-    position: 'relative',
-    width: 300,
-    height: 400,
-    transformStyle: 'preserve-3d',
-    transition: 'transform 0.6s, box-shadow 0.3s, translate 0.3s',
-    transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-    '&:hover': {
-      transform: `${isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'} translateY(-5px)`,
-      boxShadow: 6,
-    },
-  }}
->
-
+          sx={{
+            position: 'relative',
+            width: 300,
+            height: 400,
+            transformStyle: 'preserve-3d',
+            transition: 'transform 0.6s, box-shadow 0.3s',
+            transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+            '&:hover': {
+              transform: `${isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'} translateY(-5px)`,
+              boxShadow: 6,
+            },
+          }}
+        >
           {/* Front */}
           <Card
             sx={{
@@ -168,6 +160,7 @@ const ProductCard = ({ product, categories, onAddToCart, onProductUpdated }) => 
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+                  alignItems: 'center', // Center horizontally
             }}
           >
             <CardContent>

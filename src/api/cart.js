@@ -39,7 +39,7 @@ export const checkoutCart = async (userId, orderDetails) => {
             'Content-Type': 'application/json', // Specify the content type
             'Accept': 'application/json',
         },
-        body: JSON.stringify(orderDetails), // Convert the order details to JSON
+        body: JSON.stringify(orderDetails), 
     });
 
     if (!response.ok) {

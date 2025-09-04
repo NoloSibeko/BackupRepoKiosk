@@ -8,10 +8,13 @@ import {
   Snackbar,
   Badge,
   Card,
-  CardContent,
   Button,
   Alert,
   IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
   useMediaQuery,
   useTheme
 } from '@mui/material';
@@ -21,7 +24,7 @@ import ProductCard from '../components/ProductCard';
 import ProductFormDialog from '../components/ProductFormDialog';
 import EditProductFormDialog from '../components/EditProductFormDialog';
 import { getProducts, createProduct, updateProduct } from '../api/product';
-import { getCategories } from '../api/category';
+import { getCategories, addCategory } from '../api/category';
 import { useNavigate } from 'react-router-dom';
 import SingularImage from '../images/SingularSocialSharingImage.png';
 import WalletModal from '../components/WalletModal';
@@ -34,6 +37,7 @@ import AccountBalanceWallet from '@mui/icons-material/AccountBalanceWallet';
 import ReceiptLong from '@mui/icons-material/ReceiptLong';
 import AccountCircle from '@mui/icons-material/AccountCircle';
 import Slider from 'react-slick';
+
 
 // Image imports
 import SS1 from '../images/SS1.jpg';
@@ -61,7 +65,7 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const isMediumScreen = useMediaQuery(theme.breakpoints.down('md'));
-  
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -77,11 +81,14 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
   const [userId, setUserId] = useState(null);
   const [cartModalOpen, setCartModalOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const navigate = useNavigate();
-  const productGridRef = useRef(null);
   const [transactionModalOpen, setTransactionModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [addCategoryOpen, setAddCategoryOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
   
+  // Define the ref for product grid
+  const productGridRef = useRef(null);
+
   const cardWidth = isSmallScreen ? 200 : isMediumScreen ? 250 : 300;
   const cardsPerPage = isSmallScreen ? 2 : isMediumScreen ? 4 : 7;
   const gap = 16;
@@ -98,7 +105,7 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
       setLoading(true);
       const [productData, categoryData] = await Promise.all([
         getProducts(),
-        getCategories()
+        getCategories(),
       ]);
 
       setProducts(productData);
@@ -109,8 +116,8 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
           `https://localhost:7273/api/Wallet/${userId}/Balance`,
           {
             headers: {
-              'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`
-            }
+              'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`,
+            },
           }
         );
         setWalletBalance(walletResponse.data.balance);
@@ -284,6 +291,42 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
     }
   };
 
+  const handleAddCategoryOpen = () => setAddCategoryOpen(true);
+  const handleAddCategoryClose = () => {
+    setNewCategoryName('');
+    setAddCategoryOpen(false);
+  };
+
+  const handleAddCategory = async () => {
+    if (!newCategoryName.trim()) {
+      setSnackbarMsg('Category name cannot be empty.');
+      setSnackbarOpen(true);
+      return;
+    }
+
+    const isDuplicate = categories.some(
+      (cat) => cat.categoryName.toLowerCase() === newCategoryName.trim().toLowerCase()
+    );
+
+    if (isDuplicate) {
+      setSnackbarMsg('Category already exists.');
+      setSnackbarOpen(true);
+      return;
+    }
+
+    try {
+      await addCategory({ name: newCategoryName.trim() });
+      setSnackbarMsg('Category added successfully.');
+      setSnackbarOpen(true);
+      handleAddCategoryClose();
+      const updatedCategories = await getCategories();
+      setCategories(updatedCategories);
+    } catch (error) {
+      setSnackbarMsg('Failed to add category.');
+      setSnackbarOpen(true);
+    }
+  };
+
   return (
     <Box
       sx={{
@@ -410,72 +453,70 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
 
             <Grid item xs={3}>
               <Card
-  onClick={() => setWalletModalOpen(true)}
-  sx={{
-    height: 60,
-    width: 100,
-    display: 'flex',
-    flexDirection: 'column', // Stack vertically
-    justifyContent: 'center',
-    alignItems: 'center',
-    cursor: 'pointer',
-    backgroundColor: '#9C8369',
-    borderRadius: '12px',
-    '&:hover': { boxShadow: 4 },
-  }}
->
-  <AccountBalanceWallet fontSize="medium" sx={{ color: '#fff' }} />
-  <Typography variant="subtitle2" sx={{ color: '#fff', mt: 0.5 }}>
-    R {typeof walletBalance === 'number' ? walletBalance.toFixed(2) : '0.00'}
-  </Typography>
-</Card>
-
+                onClick={() => setWalletModalOpen(true)}
+                sx={{
+                  height: 60,
+                  width: 100,
+                  display: 'flex',
+                  flexDirection: 'column', // Stack vertically
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                  backgroundColor: '#9C8369',
+                  borderRadius: '12px',
+                  '&:hover': { boxShadow: 4 },
+                }}
+              >
+                <AccountBalanceWallet fontSize="medium" sx={{ color: '#fff' }} />
+                <Typography variant="subtitle2" sx={{ color: '#fff', mt: 0.5 }}>
+                  R {typeof walletBalance === 'number' ? walletBalance.toFixed(2) : '0.00'}
+                </Typography>
+              </Card>
             </Grid>
 
             <Grid item xs={3}>
               <Card
-  onClick={() => setTransactionModalOpen(true)}
-  sx={{
-    height: 60,
-    width: 100,
-    display: 'flex',
-    flexDirection: 'column', // stack items vertically
-    justifyContent: 'center',
-    alignItems: 'center',
-    cursor: 'pointer',
-    backgroundColor: '#75624F',
-    borderRadius: '12px',
-    '&:hover': { boxShadow: 4 },
-  }}
->
-  <ReceiptLong fontSize="medium" sx={{ color: '#fff' }} />
-  <Typography variant="subtitle2" sx={{ color: '#fff', mt: 0.5 }}>
-    Receipts
-  </Typography>
-</Card>
-
+                onClick={() => setTransactionModalOpen(true)}
+                sx={{
+                  height: 60,
+                  width: 100,
+                  display: 'flex',
+                  flexDirection: 'column', // stack items vertically
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                  backgroundColor: '#75624F',
+                  borderRadius: '12px',
+                  '&:hover': { boxShadow: 4 },
+                }}
+              >
+                <ReceiptLong fontSize="medium" sx={{ color: '#fff' }} />
+                <Typography variant="subtitle2" sx={{ color: '#fff', mt: 0.5 }}>
+                  Receipts
+                </Typography>
+              </Card>
             </Grid>
 
             <Grid item xs={3}>
               <Card
                 onClick={() => setProfileModalOpen(true)}
                 sx={{
-                   height: 60,
-    width: 100,
-    display: 'flex',
-    flexDirection: 'column', 
-    justifyContent: 'center',
-    alignItems: 'center',
-    cursor: 'pointer',
-    backgroundColor: '#27201A',
-    borderRadius: '12px',
-    '&:hover': { boxShadow: 4 },
+                  height: 60,
+                  width: 100,
+                  display: 'flex',
+                  flexDirection: 'column', 
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                  backgroundColor: '#27201A',
+                  borderRadius: '12px',
+                  '&:hover': { boxShadow: 4 },
                 }}
               >
                 <AccountCircle fontSize="medium" sx={{ color: '#fff' }} />
-                 <Typography variant="subtitle2" sx={{ color: '#fff', mt: 0.5 }}>
+                <Typography variant="subtitle2" sx={{ color: '#fff', mt: 0.5 }}>
                   Profile
-  </Typography>
+                </Typography>
               </Card>
             </Grid>
 
@@ -530,34 +571,79 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
             maxWidth: 900,
             gap: 2
           }}>
-            <TextField
-              variant="outlined"
-              label="Search products..."
-              value={searchTerm}
-              onChange={handleSearchChange}
-              sx={{ 
-                flex: 1,  
-                borderRadius: '20px', 
-                '& .MuiOutlinedInput-root': { borderRadius: '20px' },
-                bgcolor: '#fff',
-              }}
-            />
+           <TextField
+  variant="outlined"
+  label="Search products..."
+  value={searchTerm}
+  onChange={handleSearchChange}
+  sx={{ 
+    flex: 1,
+    '& .MuiOutlinedInput-root': {
+      borderRadius: '20px',
+      backgroundColor: '#fff',
+      '& fieldset': {
+        borderColor: '#adadac', 
+      },
+      '&:hover fieldset': {
+        borderColor: '#adadac', // Darker brown on hover
+      },
+      '&.Mui-focused fieldset': {
+        borderColor: '#adadac', // Darkest brown when focused
+        borderWidth: '1px',
+      },
+    },
+    // Label styling - brown in all states
+    '& .MuiInputLabel-root': {
+      color: '#000000', // Brown label
+      '&.Mui-focused': {
+        color: '#adadac', // Darker brown when focused
+      },
+    },
+  }}
+  InputProps={{
+    sx: {
+      borderRadius: '20px',
+      color: '#000000', // Dark brown text for input
+    },
+  }}
+/>
             
             {userRole !== 'User' && (
-              <Button 
-                variant="contained" 
-                onClick={handleAddClick}
-                sx={{ 
-                  width: 150, 
-                  borderRadius: '12px', 
-                  paddingX: 2, 
-                  paddingY: 1, 
-                  bgcolor: '#c4a484',
-                  '&:hover': { bgcolor: '#b18b6b' }
-                }}
-              >
-                Add Product
-              </Button>
+              <>
+                <Button 
+                  variant="contained" 
+                  onClick={handleAddClick}
+                  sx={{ 
+                    width: 150, 
+                    borderRadius: '12px', 
+                    paddingX: 2, 
+                    paddingY: 1, 
+                    bgcolor: '#c4a484',
+                    '&:hover': { bgcolor: '#b18b6b' }
+                  }}
+                >
+                  Add Product
+                </Button>
+
+                  
+    <Button 
+      variant="contained" // Change to contained
+      onClick={handleAddCategoryOpen}
+      sx={{ 
+        width: 150, 
+        borderRadius: '12px', 
+        paddingX: 2, 
+        paddingY: 1, 
+        bgcolor: '#c4a484', // Same background color
+        color: '#fff', // Set text color to white
+        '&:hover': { 
+          bgcolor: '#b18b6b' // Same hover effect
+        }
+      }}
+    >
+      Add Category
+    </Button>
+              </>
             )}
           </Box>
         </Box>
@@ -782,6 +868,27 @@ const Dashboard = ({ setParentModalOpen, parentModalOpen }) => {
           {snackbarMsg}
         </Alert>
       </Snackbar>
+
+      {/* Add Category Dialog */}
+      <Dialog open={addCategoryOpen} onClose={handleAddCategoryClose}>
+        <DialogTitle>Add New Category</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            margin="dense"
+            label="Category Name"
+            type="text"
+            fullWidth
+            variant="outlined"
+            value={newCategoryName}
+            onChange={(e) => setNewCategoryName(e.target.value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleAddCategoryClose}>Cancel</Button>
+          <Button onClick={handleAddCategory}>Add Category</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

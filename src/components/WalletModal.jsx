@@ -6,8 +6,10 @@ import {
   TextField,
   Button,
   CircularProgress,
-  Alert
+  Alert,
+  Fade,
 } from '@mui/material';
+import { AccountBalanceWallet } from '@mui/icons-material';
 import axios from 'axios';
 import { getCurrentUserId } from '../api/auth';
 
@@ -16,11 +18,12 @@ const style = {
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
-  width: 400,
-  bgcolor: 'background.paper',
-  boxShadow: 24,
+  width: 420,
+  backdropFilter: 'blur(10px)',
+  bgcolor: 'rgba(255, 255, 255, 0.88)',
+  boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
+  borderRadius: '16px',
   p: 4,
-  borderRadius: 2,
 };
 
 const WalletModal = ({ open, onClose, onBalanceUpdate }) => {
@@ -33,10 +36,7 @@ const WalletModal = ({ open, onClose, onBalanceUpdate }) => {
   const userId = getCurrentUserId();
 
   useEffect(() => {
-    if (open && userId) {
-      fetchBalance();
-    }
-    // eslint-disable-next-line
+    if (open && userId) fetchBalance();
   }, [open, userId]);
 
   const fetchBalance = async () => {
@@ -45,17 +45,13 @@ const WalletModal = ({ open, onClose, onBalanceUpdate }) => {
       const response = await axios.get(
         `https://localhost:7273/api/Wallet/${userId}/Balance`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         }
       );
       setBalance(response.data.balance);
-      if (onBalanceUpdate) {
-        onBalanceUpdate(response.data.balance);
-      }
-    } catch (error) {
-      console.error('Error fetching balance:', error);
+      onBalanceUpdate?.(response.data.balance);
+    } catch (err) {
+      console.error('Error fetching balance:', err);
       setError('Failed to fetch wallet balance.');
     }
   };
@@ -87,64 +83,115 @@ const WalletModal = ({ open, onClose, onBalanceUpdate }) => {
       );
 
       setBalance(response.data.newBalance);
-      setSuccess(
-        `Successfully added R${Number(amount).toFixed(2)} to your wallet!`
-      );
+      setSuccess(`Successfully added R${Number(amount).toFixed(2)} to your wallet!`);
       setAmount('');
-      // Update parent Dashboard's wallet balance in real time
-      if (onBalanceUpdate) {
-        onBalanceUpdate(response.data.newBalance);
-      }
-    } catch (error) {
-      console.error('Error details:', error);
-      setError(
-        error.response?.data?.message ||
-        error.message ||
-        'Failed to add funds'
-      );
+      onBalanceUpdate?.(response.data.newBalance);
+    } catch (err) {
+      console.error('Error adding funds:', err);
+      setError(err.response?.data?.message || err.message || 'Failed to add funds.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <Modal open={open} onClose={onClose}>
-      <Box sx={style}>
-        <Typography variant="h6" gutterBottom>
-          Wallet Balance: R{typeof balance === 'number' ? balance.toFixed(2) : 'Loading...'}
-        </Typography>
+    <Modal open={open} onClose={onClose} closeAfterTransition>
+      <Fade in={open}>
+        <Box sx={style}>
+          <Box display="flex" alignItems="center" gap={1} mb={1}>
+            <AccountBalanceWallet sx={{ fontSize: 32, color: '#000000' }} />
+            <Typography variant="h5" sx={{ fontWeight: 600, color: '#000000' }}>
+              Wallet Balance
+            </Typography>
+          </Box>
 
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+          <Typography variant="h6" sx={{ mb: 3, color: '#000000' }}>
+            R{typeof balance === 'number' ? balance.toFixed(2) : 'Loading...'}
+          </Typography>
 
-        <TextField
-          fullWidth
-          label="Amount to Add (R)"
-          type="number"
-          inputProps={{ min: "0.0", step: "10" }}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          disabled={isLoading || success}
-          sx={{ mb: 2 }}
-        />
+          {error && (
+            <Alert severity="error" sx={{ mb: 2, fontSize: '0.875rem' }}>
+              {error}
+            </Alert>
+          )}
+          {success && (
+            <Alert severity="success" sx={{ mb: 2, fontSize: '0.875rem' }}>
+              {success}
+            </Alert>
+          )}
 
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-          <Button
-            onClick={onClose}
-            disabled={isLoading}
-            variant="outlined"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleAddFunds}
-            disabled={!amount || isLoading || success}
-            variant="contained"
-          >
-            {isLoading ? <CircularProgress size={24} /> : 'Add Funds'}
-          </Button>
+          <TextField
+  fullWidth
+  label="Amount to Add (R)"
+  type="number"
+  inputProps={{ min: "0.0", step: "10" }}
+  value={amount}
+  onChange={(e) => setAmount(e.target.value)}
+  disabled={isLoading || success}
+  sx={{
+    mb: 3,
+    bgcolor: '#fff',
+    borderRadius: 2,
+    '& .MuiOutlinedInput-root': {
+      borderRadius: 2,
+      '& fieldset': {
+        borderColor: '#ccc',
+      },
+      '&:hover fieldset': {
+        borderColor: '#888',
+      },
+      '&.Mui-focused fieldset': {
+        borderColor: '#000', // Black border on focus
+        borderWidth: '2px',
+      },
+    },
+    '& .MuiInputLabel-root': {
+      color: '#000000', 
+      '&.Mui-focused': {
+        color: '#00000', 
+      },
+    },
+  }}
+/>
+
+
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+            <Button
+              onClick={onClose}
+              disabled={isLoading}
+              variant="outlined"
+              sx={{
+                borderRadius: 8,
+                textTransform: 'none',
+                color: '#5d4037',
+                borderColor: '#d7ccc8',
+                '&:hover': {
+                  borderColor: 'black',
+                  bgcolor: '#f5f5f5',
+                },
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddFunds}
+              disabled={!amount || isLoading || success}
+              variant="contained"
+              sx={{
+                borderRadius: 8,
+                textTransform: 'none',
+                bgcolor: '#c4a484',
+                color: '#fff',
+                '&:hover': {
+                  bgcolor: '#b18b6b',
+                },
+              }}
+            >
+              {isLoading ? <CircularProgress size={24} color="inherit" /> : 'Add Funds'}
+            </Button>
+          </Box>
         </Box>
-      </Box>
+      </Fade>
     </Modal>
   );
 };
